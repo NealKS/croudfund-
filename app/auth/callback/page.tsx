@@ -53,8 +53,14 @@ export default function AuthCallbackPage() {
       }
       try {
         const params = new URLSearchParams(window.location.search);
+        const hashParams = new URLSearchParams(
+          window.location.hash.replace(/^#/, ""),
+        );
         const oauthError =
-          params.get("error_description") || params.get("error");
+          params.get("error_description") ||
+          params.get("error") ||
+          hashParams.get("error_description") ||
+          hashParams.get("error");
         if (oauthError) {
           throw new Error(oauthError);
         }
@@ -62,7 +68,10 @@ export default function AuthCallbackPage() {
         if (code) {
           await exchangeCodeOnce(code);
         }
-        await api.getSessionAndProfile();
+        const { user } = await api.getSessionAndProfile();
+        if (!user) {
+          throw new Error("No active sign-in session found. Please try again.");
+        }
         if (!cancelled) {
           router.replace("/dashboard");
           router.refresh();
