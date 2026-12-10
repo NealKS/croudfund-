@@ -37,7 +37,7 @@ export function Button({
   disabled?: boolean;
 }) {
   const reduced = useReducedMotion();
-  const style = `inline-flex min-h-12 items-center justify-center gap-3 rounded-pill border-[3px] border-ink px-6 py-3 text-sm font-extrabold uppercase tracking-wide shadow-hard ${variant === "ink" ? "bg-ink text-cream" : variant === "cream" ? "bg-cream" : "bg-yellow"} ${className}`;
+  const style = `inline-flex min-h-12 items-center justify-center gap-3 rounded-pill border-[3px] border-ink px-6 py-3 text-sm font-extrabold uppercase tracking-wide shadow-hard ${variant === "ink" ? "bg-ink text-cream" : variant === "cream" ? "bg-cream text-ink" : "bg-yellow text-accent-ink"} ${className}`;
   return (
     <motion.span
       className="pressable inline-flex"
@@ -128,7 +128,7 @@ export function Sticker({
           cy="70"
           r="66"
           fill="currentColor"
-          stroke="var(--color-ink)"
+          stroke="var(--color-accent-ink)"
           strokeWidth="3"
         />
         <defs>
@@ -138,7 +138,7 @@ export function Sticker({
           />
         </defs>
         <text
-          fill="var(--color-ink)"
+          fill="var(--color-accent-ink)"
           fontSize="10.5"
           fontWeight="800"
           letterSpacing="2.3"
@@ -152,7 +152,7 @@ export function Sticker({
           y="91"
           textAnchor="middle"
           fontSize="66"
-          fill="var(--color-ink)"
+          fill="var(--color-accent-ink)"
           fontFamily="var(--font-body)"
         >
           {center}
@@ -174,12 +174,12 @@ export function Pill({
 }) {
   const reduced = useReducedMotion();
   const tones: Record<string, string> = {
-    yellow: "bg-yellow",
-    teal: "bg-teal",
-    pink: "bg-pink",
-    periwinkle: "bg-periwinkle",
-    cream: "bg-cream",
-    orange: "bg-orange",
+    yellow: "bg-yellow text-accent-ink",
+    teal: "bg-teal text-accent-ink",
+    pink: "bg-pink text-accent-ink",
+    periwinkle: "bg-periwinkle text-accent-ink",
+    cream: "bg-cream text-ink",
+    orange: "bg-orange text-accent-ink",
   };
   return (
     <motion.span
@@ -223,19 +223,20 @@ export function ProgressBar({
   label?: string;
 }) {
   const reduced = useReducedMotion();
+  const capped = Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
   return (
     <div
       role="progressbar"
       aria-label={label}
-      aria-valuenow={Math.round(value)}
+      aria-valuenow={Math.round(capped)}
       aria-valuemin={0}
-      aria-valuemax={Math.max(100, Math.round(value))}
+      aria-valuemax={100}
       className="h-4 overflow-hidden rounded-pill border-[2px] border-ink bg-paper"
     >
       <motion.div
         className="h-full border-r-2 border-ink bg-yellow"
-        initial={{ width: reduced ? `${Math.min(100, value)}%` : 0 }}
-        whileInView={{ width: `${Math.min(100, value)}%` }}
+        initial={{ width: reduced ? `${capped}%` : 0 }}
+        whileInView={{ width: `${capped}%` }}
         viewport={{ once: true }}
         transition={{ duration: reduced ? 0 : 0.5 }}
       />
@@ -319,7 +320,7 @@ export function Stepper({
           className="flex flex-1 flex-col items-center gap-2 text-center"
         >
           <span
-            className={`flex h-10 w-10 items-center justify-center rounded-pill border-[3px] border-ink font-extrabold ${i <= current ? "bg-yellow" : "bg-paper"}`}
+            className={`flex h-10 w-10 items-center justify-center rounded-pill border-[3px] border-ink font-extrabold ${i <= current ? "bg-yellow text-accent-ink" : "bg-paper text-ink"}`}
           >
             {i < current ? "✓" : i + 1}
           </span>

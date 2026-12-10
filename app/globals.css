@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @font-face {
   font-family: "Archivo Black";
   font-style: normal;
@@ -18,6 +20,7 @@
 @theme {
   --color-paper: #ede3d1;
   --color-ink: #1a1614;
+  --color-accent-ink: #1a1614;
   --color-cream: #f8f1e6;
   --color-yellow: #efbe3a;
   --color-teal: #4fa89a;
@@ -39,6 +42,28 @@
 :root {
   color-scheme: light;
 }
+html.dark {
+  color-scheme: dark;
+  --color-paper: #171412;
+  --color-ink: #f4ece0;
+  --color-cream: #241f1c;
+  --color-muted: #b8ac9c;
+  --color-danger: #f27b6b;
+  --color-overlay: #0c0a09cc;
+}
+html.dark .bg-yellow,
+html.dark .bg-teal,
+html.dark .bg-pink,
+html.dark .bg-periwinkle,
+html.dark .bg-orange {
+  color: var(--color-accent-ink);
+}
+html.dark .bg-cream {
+  color: var(--color-ink);
+}
+html.dark .bg-ink {
+  color: var(--color-cream);
+}
 * {
   box-sizing: border-box;
 }
@@ -57,9 +82,13 @@ body::before {
   opacity: 0.055;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%231A1614' filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
 }
+html.dark body::before {
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23F4ECE0' filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+}
 ::selection {
   background: var(--color-pink);
-  color: var(--color-ink);
+  color: var(--color-accent-ink);
 }
 a {
   text-decoration: none;
@@ -161,6 +190,7 @@ p {
   border: 3px solid var(--color-ink);
   border-radius: var(--radius-pill);
   background: var(--color-cream);
+  color: var(--color-ink);
   padding: 0.85rem 1.2rem;
   min-height: 52px;
 }

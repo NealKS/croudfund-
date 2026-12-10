@@ -1,56 +1,21 @@
+import type { User } from "@supabase/supabase-js";
+import { getSupabaseClient } from "./supabase";
 import {
-  projects,
   categories,
-  type Project,
-  type Category,
+  getDaysLeft,
+  tones,
+  validateMediaFile,
+  type Campaign,
+  type CampaignFormValues,
+  type CampaignMedia,
+  type CampaignStatus,
+  type Comment,
+  type Contribution,
+  type Profile,
   type Reward,
-} from "./mock";
+  type Tone,
+} from "./types";
 
-export type Session = { name: string; email: string };
-export type Contribution = {
-  id: string;
-  projectId: string;
-  name: string;
-  amount: number;
-  date: string;
-  reward: string;
-};
-export type Comment = {
-  id: string;
-  projectId: string;
-  name: string;
-  body: string;
-  date: string;
-};
-export type Draft = {
-  title: string;
-  description: string;
-  category: Category;
-  story: string;
-  goal: string;
-  deadline: string;
-  rewardTitle: string;
-  rewardAmount: string;
-  rewardDescription: string;
-};
-const key = "boldside-v1";
-type Store = {
-  projects: Project[];
-  contributions: Contribution[];
-  comments: Comment[];
-  session: Session | null;
-  draft: Draft | null;
-};
-const empty = (): Store => ({
-  projects: [],
-  contributions: [],
-  comments: [],
-  session: null,
-  draft: null,
-});
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 function isText(value: unknown, max: number, min = 1): value is string {
   return (
     typeof value === "string" &&
@@ -58,6 +23,7 @@ function isText(value: unknown, max: number, min = 1): value is string {
     value.length <= max
   );
 }
+
 function isNumber(
   value: unknown,
   min: number,
@@ -70,106 +36,7 @@ function isNumber(
     value <= max
   );
 }
-function isCategory(value: unknown): value is Category {
-  return typeof value === "string" && categories.includes(value as Category);
-}
-function isDate(value: unknown): value is string {
-  return isText(value, 100) && Number.isFinite(Date.parse(value));
-}
-function isSession(value: unknown): value is Session {
-  return (
-    isRecord(value) &&
-    isText(value.name, 80) &&
-    isText(value.email, 254) &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)
-  );
-}
-function isReward(value: unknown): value is Reward {
-  return (
-    isRecord(value) &&
-    isText(value.id, 100) &&
-    isText(value.title, 70) &&
-    isNumber(value.amount, 1, 100000) &&
-    Number.isInteger(value.amount) &&
-    isText(value.description, 1000) &&
-    isText(value.delivery, 150)
-  );
-}
-function isProject(value: unknown): value is Project {
-  if (!isRecord(value)) return false;
-  return (
-    isText(value.id, 100) &&
-    isText(value.slug, 150) &&
-    /^[a-z0-9-]+$/.test(value.slug) &&
-    isText(value.title, 70) &&
-    isText(value.description, 220) &&
-    isCategory(value.category) &&
-    isText(value.creator, 100) &&
-    isText(value.location, 150) &&
-    isText(value.image, 2000) &&
-    /^(https:\/\/|\/(?!\/))/.test(value.image) &&
-    isText(value.imageAlt, 500) &&
-    ["teal", "pink", "periwinkle", "yellow", "orange"].includes(
-      String(value.tone),
-    ) &&
-    isNumber(value.raised, 0) &&
-    isNumber(value.goal, 100, 10000000) &&
-    isNumber(value.backers, 0) &&
-    Number.isInteger(value.backers) &&
-    isNumber(value.daysLeft, 0) &&
-    Number.isInteger(value.daysLeft) &&
-    isText(value.story, 10000) &&
-    Array.isArray(value.rewards) &&
-    value.rewards.length > 0 &&
-    value.rewards.every(isReward) &&
-    Array.isArray(value.updates) &&
-    value.updates.every(
-      (u) =>
-        isRecord(u) &&
-        isDate(u.date) &&
-        isText(u.title, 200) &&
-        isText(u.body, 10000),
-    )
-  );
-}
-function isContribution(value: unknown): value is Contribution {
-  return (
-    isRecord(value) &&
-    isText(value.id, 100) &&
-    isText(value.projectId, 100) &&
-    isText(value.name, 80) &&
-    isNumber(value.amount, 1, 100000) &&
-    Number.isInteger(value.amount) &&
-    isDate(value.date) &&
-    isText(value.reward, 70)
-  );
-}
-function isComment(value: unknown): value is Comment {
-  return (
-    isRecord(value) &&
-    isText(value.id, 100) &&
-    isText(value.projectId, 100) &&
-    isText(value.name, 80) &&
-    isText(value.body, 1000) &&
-    isDate(value.date)
-  );
-}
-function isDraft(value: unknown): value is Draft {
-  return (
-    isRecord(value) &&
-    isCategory(value.category) &&
-    [
-      "title",
-      "description",
-      "story",
-      "goal",
-      "deadline",
-      "rewardTitle",
-      "rewardAmount",
-      "rewardDescription",
-    ].every((k) => typeof value[k] === "string")
-  );
-}
+
 function deadlineTime(value: string): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
   const date = new Date(`${value}T23:59:59`);
@@ -178,215 +45,686 @@ function deadlineTime(value: string): number {
     date.getFullYear() !== year ||
     date.getMonth() + 1 !== month ||
     date.getDate() !== day
-  )
+  ) {
     return NaN;
+  }
   return date.getTime();
 }
-// The same checks protect each form step and the final persistence boundary.
-export function getDraftError(draft: Draft, throughStep = 4): string | null {
-  if (!isDraft(draft))
-    return "Choose a valid category and complete the project fields.";
-  if (!isText(draft.title, 70) || !isText(draft.description, 220))
-    return "Add a title (up to 70 characters) and a pitch (up to 220 characters).";
-  if (throughStep >= 1 && !isText(draft.story, 10000, 30))
+
+export function getCampaignValidationError(
+  form: CampaignFormValues,
+  throughStep = 4,
+  isEdit = false,
+): string | null {
+  if (!categories.includes(form.category)) {
+    return "Choose a valid category.";
+  }
+  if (!isText(form.title, 120) || !isText(form.description, 300)) {
+    return "Add a title (up to 120 characters) and a short pitch (up to 300 characters).";
+  }
+  if (throughStep >= 1 && !isText(form.story, 10000, 30)) {
     return "Write a story between 30 and 10,000 characters.";
+  }
   if (throughStep >= 2) {
-    const goal = Number(draft.goal);
-    if (!isNumber(goal, 100, 10000000) || !Number.isInteger(goal))
-      return "Choose a whole-dollar funding goal between $100 and $10,000,000.";
-    const today = new Date();
-    today.setHours(23, 59, 59, 999);
-    const deadline = deadlineTime(draft.deadline);
-    if (!Number.isFinite(deadline) || deadline <= today.getTime())
-      return "Choose a valid deadline after today.";
+    const goal = Number(form.goal);
+    if (!isNumber(goal, 1, 1000000000)) {
+      return "Choose a funding goal greater than ₹0.";
+    }
+    const deadline = deadlineTime(form.end_date);
+    if (!Number.isFinite(deadline)) {
+      return "Choose a valid campaign end date.";
+    }
+    if (!isEdit) {
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+      if (deadline <= today.getTime()) {
+        return "Choose an end date after today.";
+      }
+    }
   }
   if (throughStep >= 3) {
     if (
-      !isText(draft.rewardTitle, 70) ||
-      !isText(draft.rewardDescription, 1000)
-    )
-      return "Add a reward name and describe what your backers will receive.";
-    const amount = Number(draft.rewardAmount);
-    if (!isNumber(amount, 1, 100000) || !Number.isInteger(amount))
-      return "Choose a whole-dollar reward amount between $1 and $100,000.";
+      !isText(form.rewardTitle, 100) ||
+      !isText(form.rewardDescription, 1000)
+    ) {
+      return "Add a reward title and describe what backers will receive.";
+    }
+    const rewardAmount = Number(form.rewardAmount);
+    if (!isNumber(rewardAmount, 1, 10000000)) {
+      return "Choose a reward amount of at least ₹1.";
+    }
   }
   return null;
 }
-function read(): Store {
-  if (typeof window === "undefined") return empty();
-  try {
-    const raw: unknown = JSON.parse(localStorage.getItem(key) || "null");
-    if (!isRecord(raw)) return empty();
-    const ids = new Set(projects.map((p) => p.id));
-    const slugs = new Set(projects.map((p) => p.slug));
-    const savedProjects = Array.isArray(raw.projects)
-      ? raw.projects.filter(isProject).filter((p) => {
-          if (ids.has(p.id) || slugs.has(p.slug)) return false;
-          ids.add(p.id);
-          slugs.add(p.slug);
-          return true;
-        })
-      : [];
-    return {
-      projects: savedProjects,
-      contributions: Array.isArray(raw.contributions)
-        ? raw.contributions
-            .filter(isContribution)
-            .filter((c) => ids.has(c.projectId))
-        : [],
-      comments: Array.isArray(raw.comments)
-        ? raw.comments.filter(isComment).filter((c) => ids.has(c.projectId))
-        : [],
-      session: isSession(raw.session) ? raw.session : null,
-      draft: isDraft(raw.draft) ? raw.draft : null,
-    };
-  } catch {
-    return empty();
-  }
+
+export function slugifyTitle(title: string): string {
+  const base = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${base || "campaign"}-${crypto.randomUUID().slice(0, 6)}`;
 }
-function write(data: Store) {
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-  } catch {
-    throw new Error(
-      "Your browser could not save this change. Enable local storage and try again.",
-    );
+
+async function extractFunctionError(error: unknown): Promise<string> {
+  if (error && typeof error === "object" && "context" in error) {
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === "function") {
+      try {
+        const body = (await ctx.json()) as { error?: string };
+        if (body?.error) return body.error;
+      } catch {
+        // ignore JSON parse errors
+      }
+    }
   }
+  if (error instanceof Error) return error.message;
+  return "Request failed.";
 }
+
+async function ensureProfile(user: User): Promise<Profile> {
+  const supabase = getSupabaseClient();
+  const { data: existing } = await supabase
+    .from("profiles")
+    .select("id, name, email, avatar_url, created_at")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (existing) return existing as Profile;
+
+  const meta = user.user_metadata || {};
+  const name =
+    (typeof meta.full_name === "string" && meta.full_name.trim()) ||
+    (typeof meta.name === "string" && meta.name.trim()) ||
+    (typeof meta.user_name === "string" && meta.user_name.trim()) ||
+    user.email?.split("@")[0] ||
+    "Creator";
+  const email = user.email || `${user.id}@users.noreply`;
+  const avatar_url =
+    (typeof meta.avatar_url === "string" && meta.avatar_url.trim()) ||
+    (typeof meta.picture === "string" && meta.picture.trim()) ||
+    null;
+
+  const { data: created, error } = await supabase
+    .from("profiles")
+    .upsert({ id: user.id, name, email, avatar_url }, { onConflict: "id" })
+    .select("id, name, email, avatar_url, created_at")
+    .single();
+
+  if (error) {
+    return { id: user.id, name, email, avatar_url };
+  }
+  return created as Profile;
+}
+
+type RawCampaignRow = {
+  id: string;
+  user_id: string;
+  slug: string;
+  title: string;
+  description: string;
+  story: string;
+  category: Campaign["category"];
+  location: string;
+  tone: Tone;
+  goal: number | string;
+  end_date: string;
+  status: CampaignStatus;
+  cover_image: string | null;
+  rewards: Reward[] | null;
+  updates: Campaign["updates"] | null;
+  created_at: string;
+  updated_at: string;
+  profiles?:
+    | { id: string; name: string; avatar_url: string | null }
+    | { id: string; name: string; avatar_url: string | null }[]
+    | null;
+  campaign_media?: CampaignMedia[] | null;
+};
+
+type RawStatsRow = {
+  campaign_id: string;
+  amount_raised: number | string;
+  backers_count: number | string;
+};
+
+function mapCampaign(
+  row: RawCampaignRow,
+  statsMap: Map<string, { amount_raised: number; backers_count: number }>,
+): Campaign {
+  const profileObj = Array.isArray(row.profiles)
+    ? row.profiles[0]
+    : row.profiles;
+  const stats = statsMap.get(row.id) || { amount_raised: 0, backers_count: 0 };
+  const media = Array.isArray(row.campaign_media)
+    ? [...row.campaign_media].sort(
+        (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at),
+      )
+    : [];
+  const firstImage = media.find((m) => m.type === "image")?.url || null;
+
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    story: row.story,
+    category: row.category,
+    location: row.location || "India",
+    tone: tones.includes(row.tone) ? row.tone : "teal",
+    goal: Number(row.goal) || 0,
+    end_date: row.end_date,
+    status: row.status,
+    cover_image: row.cover_image || firstImage,
+    rewards: Array.isArray(row.rewards) ? row.rewards : [],
+    updates: Array.isArray(row.updates) ? row.updates : [],
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    creator_name: profileObj?.name || "Independent Creator",
+    creator_avatar: profileObj?.avatar_url || null,
+    amount_raised: stats.amount_raised,
+    backers_count: stats.backers_count,
+    days_left: getDaysLeft(row.end_date),
+    media,
+  };
+}
+
+async function fetchStatsMap(
+  campaignIds?: string[],
+): Promise<Map<string, { amount_raised: number; backers_count: number }>> {
+  const supabase = getSupabaseClient();
+  let query = supabase
+    .from("campaign_stats")
+    .select("campaign_id, amount_raised, backers_count");
+
+  if (campaignIds && campaignIds.length > 0) {
+    query = query.in("campaign_id", campaignIds);
+  }
+
+  const { data, error } = await query;
+  const map = new Map<
+    string,
+    { amount_raised: number; backers_count: number }
+  >();
+  if (error || !data) return map;
+
+  for (const row of data as RawStatsRow[]) {
+    map.set(row.campaign_id, {
+      amount_raised: Number(row.amount_raised) || 0,
+      backers_count: Number(row.backers_count) || 0,
+    });
+  }
+  return map;
+}
+
 export const api = {
-  getProjects(): Project[] {
-    const data = read();
-    return [...data.projects, ...projects].map((p) => {
-      const pledges = data.contributions.filter((c) => c.projectId === p.id);
+  async getSessionAndProfile(): Promise<{
+    user: User | null;
+    profile: Profile | null;
+  }> {
+    const supabase = getSupabaseClient();
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession();
+    if (error) throw new Error(error.message);
+    if (!session?.user) return { user: null, profile: null };
+    const profile = await ensureProfile(session.user);
+    return { user: session.user, profile };
+  },
+
+  onAuthStateChange(callback: (user: User | null) => void): () => void {
+    const supabase = getSupabaseClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      callback(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  },
+
+  async signInWithPassword(email: string, password: string) {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) throw new Error(error.message);
+    if (data.user) await ensureProfile(data.user);
+    return data;
+  },
+
+  async signUpWithPassword(name: string, email: string, password: string) {
+    const supabase = getSupabaseClient();
+    const cleanName = name.trim();
+    if (!cleanName) throw new Error("Please enter your name.");
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: {
+          full_name: cleanName,
+          name: cleanName,
+        },
+        emailRedirectTo:
+          typeof window !== "undefined"
+            ? `${window.location.origin}/auth/callback`
+            : undefined,
+      },
+    });
+    if (error) throw new Error(error.message);
+    if (data.user && data.session) {
+      await ensureProfile(data.user);
+    }
+    return data;
+  },
+
+  async signInWithOAuth(provider: "google" | "github") {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  async signOut() {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw new Error(error.message);
+  },
+
+  async getCampaigns(): Promise<Campaign[]> {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("campaigns")
+      .select(
+        "*, profiles(id, name, avatar_url), campaign_media(id, campaign_id, user_id, url, type, created_at)",
+      )
+      .order("created_at", { ascending: false });
+
+    if (error) throw new Error(error.message);
+    const rows = (data || []) as RawCampaignRow[];
+    if (rows.length === 0) return [];
+    const statsMap = await fetchStatsMap(rows.map((r) => r.id));
+    return rows.map((r) => mapCampaign(r, statsMap));
+  },
+
+  async getCampaignBySlug(slug: string): Promise<Campaign | null> {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("campaigns")
+      .select(
+        "*, profiles(id, name, avatar_url), campaign_media(id, campaign_id, user_id, url, type, created_at)",
+      )
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    const row = data as RawCampaignRow;
+    const statsMap = await fetchStatsMap([row.id]);
+    return mapCampaign(row, statsMap);
+  },
+
+  async getCampaignById(id: string): Promise<Campaign | null> {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("campaigns")
+      .select(
+        "*, profiles(id, name, avatar_url), campaign_media(id, campaign_id, user_id, url, type, created_at)",
+      )
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    const row = data as RawCampaignRow;
+    const statsMap = await fetchStatsMap([row.id]);
+    return mapCampaign(row, statsMap);
+  },
+
+  async getMyCampaigns(userId: string): Promise<Campaign[]> {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("campaigns")
+      .select(
+        "*, profiles(id, name, avatar_url), campaign_media(id, campaign_id, user_id, url, type, created_at)",
+      )
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (error) throw new Error(error.message);
+    const rows = (data || []) as RawCampaignRow[];
+    if (rows.length === 0) return [];
+    const statsMap = await fetchStatsMap(rows.map((r) => r.id));
+    return rows.map((r) => mapCampaign(r, statsMap));
+  },
+
+  async createCampaign(
+    userId: string,
+    form: CampaignFormValues,
+  ): Promise<Campaign> {
+    const validationError = getCampaignValidationError(form, 4, false);
+    if (validationError) throw new Error(validationError);
+
+    const supabase = getSupabaseClient();
+    const endDateIso = new Date(`${form.end_date}T23:59:59Z`).toISOString();
+    const reward: Reward = {
+      id: "first",
+      title: form.rewardTitle.trim(),
+      amount: Number(form.rewardAmount),
+      description: form.rewardDescription.trim(),
+      delivery: "Creator will share delivery details",
+    };
+
+    const { data, error } = await supabase
+      .from("campaigns")
+      .insert({
+        user_id: userId,
+        slug: slugifyTitle(form.title),
+        title: form.title.trim(),
+        description: form.description.trim(),
+        story: form.story.trim(),
+        category: form.category,
+        location: form.location.trim() || "India",
+        tone: form.tone || "teal",
+        goal: Number(form.goal),
+        end_date: endDateIso,
+        status: "active",
+        rewards: [reward],
+        updates: [],
+      })
+      .select(
+        "*, profiles(id, name, avatar_url), campaign_media(id, campaign_id, user_id, url, type, created_at)",
+      )
+      .single();
+
+    if (error) throw new Error(error.message);
+    return mapCampaign(data as RawCampaignRow, new Map());
+  },
+
+  async updateCampaign(
+    campaignId: string,
+    userId: string,
+    form: CampaignFormValues,
+  ): Promise<Campaign> {
+    const validationError = getCampaignValidationError(form, 4, true);
+    if (validationError) throw new Error(validationError);
+
+    const supabase = getSupabaseClient();
+    const endDateIso = new Date(`${form.end_date}T23:59:59Z`).toISOString();
+    const reward: Reward = {
+      id: "first",
+      title: form.rewardTitle.trim(),
+      amount: Number(form.rewardAmount),
+      description: form.rewardDescription.trim(),
+      delivery: "Creator will share delivery details",
+    };
+
+    const { data, error } = await supabase
+      .from("campaigns")
+      .update({
+        title: form.title.trim(),
+        description: form.description.trim(),
+        story: form.story.trim(),
+        category: form.category,
+        location: form.location.trim() || "India",
+        tone: form.tone || "teal",
+        goal: Number(form.goal),
+        end_date: endDateIso,
+        status: form.status || "active",
+        rewards: [reward],
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", campaignId)
+      .eq("user_id", userId)
+      .select(
+        "*, profiles(id, name, avatar_url), campaign_media(id, campaign_id, user_id, url, type, created_at)",
+      )
+      .single();
+
+    if (error) throw new Error(error.message);
+    const statsMap = await fetchStatsMap([campaignId]);
+    return mapCampaign(data as RawCampaignRow, statsMap);
+  },
+
+  async uploadCampaignMedia(
+    campaignId: string,
+    userId: string,
+    files: File[],
+  ): Promise<CampaignMedia[]> {
+    if (!files.length) return [];
+
+    const validated: { file: File; mediaType: "image" | "video" }[] = [];
+    for (const file of files) {
+      const check = validateMediaFile(file);
+      if (!check.valid) throw new Error(check.error);
+      validated.push({ file, mediaType: check.mediaType });
+    }
+
+    const supabase = getSupabaseClient();
+    const inserted: CampaignMedia[] = [];
+    let firstImageUrl: string | null = null;
+
+    for (const { file, mediaType } of validated) {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
+      const path = `${userId}/${campaignId}/${crypto.randomUUID()}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("campaign-media")
+        .upload(path, file, {
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        throw new Error(`Upload failed for ${file.name}: ${uploadError.message}`);
+      }
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("campaign-media").getPublicUrl(path);
+
+      const { data: mediaRow, error: dbError } = await supabase
+        .from("campaign_media")
+        .insert({
+          campaign_id: campaignId,
+          user_id: userId,
+          url: publicUrl,
+          type: mediaType,
+        })
+        .select("id, campaign_id, user_id, url, type, created_at")
+        .single();
+
+      if (dbError) {
+        throw new Error(
+          `Failed saving media record for ${file.name}: ${dbError.message}`,
+        );
+      }
+
+      if (mediaType === "image" && !firstImageUrl) {
+        firstImageUrl = publicUrl;
+      }
+      inserted.push(mediaRow as CampaignMedia);
+    }
+
+    if (firstImageUrl) {
+      const { data: current } = await supabase
+        .from("campaigns")
+        .select("cover_image")
+        .eq("id", campaignId)
+        .single();
+
+      if (!current?.cover_image) {
+        await supabase
+          .from("campaigns")
+          .update({ cover_image: firstImageUrl })
+          .eq("id", campaignId)
+          .eq("user_id", userId);
+      }
+    }
+
+    return inserted;
+  },
+
+  async setCoverImage(
+    campaignId: string,
+    userId: string,
+    url: string | null,
+  ): Promise<void> {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from("campaigns")
+      .update({ cover_image: url })
+      .eq("id", campaignId)
+      .eq("user_id", userId);
+    if (error) throw new Error(error.message);
+  },
+
+  async deleteCampaignMedia(mediaId: string, url: string): Promise<void> {
+    const supabase = getSupabaseClient();
+    const marker = "/storage/v1/object/public/campaign-media/";
+    const idx = url.indexOf(marker);
+    if (idx !== -1) {
+      const objectPath = decodeURIComponent(url.slice(idx + marker.length));
+      await supabase.storage.from("campaign-media").remove([objectPath]);
+    }
+    const { error } = await supabase
+      .from("campaign_media")
+      .delete()
+      .eq("id", mediaId);
+    if (error) throw new Error(error.message);
+  },
+
+  async getComments(campaignId: string): Promise<Comment[]> {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("comments")
+      .select("id, campaign_id, user_id, content, created_at, profiles(name, avatar_url)")
+      .eq("campaign_id", campaignId)
+      .order("created_at", { ascending: false });
+
+    if (error) throw new Error(error.message);
+    return (data || []).map((row) => {
+      const p = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
       return {
-        ...p,
-        raised: p.raised + pledges.reduce((n, c) => n + c.amount, 0),
-        backers: p.backers + pledges.length,
+        id: row.id,
+        campaign_id: row.campaign_id,
+        user_id: row.user_id,
+        content: row.content,
+        created_at: row.created_at,
+        author_name: p?.name || "Supporter",
+        author_avatar: p?.avatar_url || null,
       };
     });
   },
-  getProject(slug: string) {
-    return this.getProjects().find((p) => p.slug === slug);
-  },
-  getSession() {
-    return read().session;
-  },
-  signIn(name: string, email: string) {
-    if (!isSession({ name, email }))
-      throw new Error("Please enter a valid name and email.");
-    const data = read();
-    data.session = { name: name.trim(), email };
-    write(data);
-    return data.session;
-  },
-  signOut() {
-    const data = read();
-    data.session = null;
-    write(data);
-  },
-  contribute(projectId: string, amount: number, name: string, reward: string) {
-    if (!isNumber(amount, 1, 100000) || !Number.isInteger(amount))
-      throw new Error("Choose a whole-dollar amount between $1 and $100,000.");
-    if (typeof name !== "string" || name.length > 80)
-      throw new Error("Use a name of up to 80 characters.");
-    const data = read();
-    const project = [...data.projects, ...projects].find(
-      (p) => p.id === projectId,
-    );
-    if (!project) throw new Error("This project is no longer available.");
-    const tier = project.rewards.find((r) => r.title === reward);
-    if (reward !== "No reward" && !tier)
-      throw new Error("Choose an available reward.");
-    if (tier && amount < tier.amount)
-      throw new Error(`This reward starts at $${tier.amount}.`);
-    data.contributions.push({
-      id: crypto.randomUUID(),
-      projectId,
-      amount,
-      name: name.trim() || "A bold backer",
-      reward,
-      date: new Date().toISOString(),
-    });
-    write(data);
-  },
-  getContributions() {
-    return read().contributions;
-  },
-  getComments(projectId: string) {
-    return read().comments.filter((c) => c.projectId === projectId);
-  },
-  addComment(projectId: string, body: string) {
-    const data = read();
-    if (!data.session) throw new Error("Log in to join the conversation.");
-    if (![...data.projects, ...projects].some((p) => p.id === projectId))
-      throw new Error("This project is no longer available.");
-    if (!isText(body, 1000))
-      throw new Error("Write a comment between 1 and 1,000 characters.");
-    data.comments.push({
-      id: crypto.randomUUID(),
-      projectId,
-      body: body.trim(),
-      name: data.session.name,
-      date: new Date().toISOString(),
-    });
-    write(data);
-  },
-  saveDraft(draft: Draft) {
-    if (!isDraft(draft)) throw new Error("This draft contains invalid fields.");
-    const data = read();
-    data.draft = draft;
-    write(data);
-  },
-  getDraft() {
-    return read().draft;
-  },
-  publish(draft: Draft) {
-    const data = read();
-    const id = crypto.randomUUID();
-    const error = getDraftError(draft);
-    if (error) throw new Error(error);
-    const days = Math.ceil(
-      (deadlineTime(draft.deadline) - Date.now()) / 86400000,
-    );
-    const project: Project = {
-      id,
-      slug: `${
-        draft.title
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, "") || "project"
-      }-${id.slice(0, 6)}`,
-      title: draft.title,
-      description: draft.description,
-      category: draft.category,
-      creator: data.session?.name || "You",
-      location: "Independent creator",
-      image: projects[6].image,
-      imageAlt: "Handmade creative objects representing an independent project",
-      tone: "pink",
-      raised: 0,
-      goal: Number(draft.goal),
-      backers: 0,
-      daysLeft: days,
-      story: draft.story,
-      rewards: [
-        {
-          id: "first",
-          title: draft.rewardTitle,
-          amount: Number(draft.rewardAmount),
-          description: draft.rewardDescription,
-          delivery: "Creator will share delivery details",
-        },
-      ],
-      updates: [],
+
+  async addComment(
+    campaignId: string,
+    userId: string,
+    content: string,
+  ): Promise<Comment> {
+    const trimmed = content.trim();
+    if (!trimmed) throw new Error("Write a comment before posting.");
+    if (trimmed.length > 1000) {
+      throw new Error("Comment must be 1,000 characters or fewer.");
+    }
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("comments")
+      .insert({
+        campaign_id: campaignId,
+        user_id: userId,
+        content: trimmed,
+      })
+      .select("id, campaign_id, user_id, content, created_at, profiles(name, avatar_url)")
+      .single();
+
+    if (error) throw new Error(error.message);
+    const p = Array.isArray(data.profiles) ? data.profiles[0] : data.profiles;
+    return {
+      id: data.id,
+      campaign_id: data.campaign_id,
+      user_id: data.user_id,
+      content: data.content,
+      created_at: data.created_at,
+      author_name: p?.name || "You",
+      author_avatar: p?.avatar_url || null,
     };
-    data.projects.unshift(project);
-    data.draft = null;
-    write(data);
-    return project;
   },
-  getMyProjects() {
-    const ownIds = read().projects.map((p) => p.id);
-    return this.getProjects().filter((p) => ownIds.includes(p.id));
+
+  async deleteComment(commentId: string): Promise<void> {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from("comments")
+      .delete()
+      .eq("id", commentId);
+    if (error) throw new Error(error.message);
+  },
+
+  async getMyContributions(userId: string): Promise<Contribution[]> {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("contributions")
+      .select(
+        "id, user_id, campaign_id, amount, razorpay_order_id, razorpay_payment_id, status, created_at, campaigns(id, title, slug)",
+      )
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (error) throw new Error(error.message);
+    return (data || []).map((row) => {
+      const c = Array.isArray(row.campaigns) ? row.campaigns[0] : row.campaigns;
+      return {
+        id: row.id,
+        user_id: row.user_id,
+        campaign_id: row.campaign_id,
+        amount: Number(row.amount) || 0,
+        razorpay_order_id: row.razorpay_order_id,
+        razorpay_payment_id: row.razorpay_payment_id,
+        status: row.status,
+        created_at: row.created_at,
+        campaign: c ? { id: c.id, title: c.title, slug: c.slug } : null,
+      };
+    });
+  },
+
+  async createOrder(
+    campaignId: string,
+    amount: number,
+  ): Promise<{ order_id: string; amount: number; currency: string }> {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.functions.invoke("create-order", {
+      body: { campaign_id: campaignId, amount },
+    });
+    if (error) {
+      throw new Error(await extractFunctionError(error));
+    }
+    if (!data?.order_id) {
+      throw new Error("Could not create Razorpay order.");
+    }
+    return data as { order_id: string; amount: number; currency: string };
+  },
+
+  async verifyPayment(payload: {
+    campaign_id: string;
+    amount: number;
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }): Promise<{ verified: boolean; contribution: Contribution }> {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.functions.invoke("verify-payment", {
+      body: payload,
+    });
+    if (error) {
+      throw new Error(await extractFunctionError(error));
+    }
+    if (!data?.verified) {
+      throw new Error("Payment signature verification failed.");
+    }
+    return data as { verified: boolean; contribution: Contribution };
   },
 };

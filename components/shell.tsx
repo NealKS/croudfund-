@@ -1,20 +1,67 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
+import type { User } from "@supabase/supabase-js";
+import { api } from "@/lib/api";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { pageTransition } from "@/lib/motion";
 import { Button } from "./ui";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [menu, setMenu] = useState(false);
+  const [dark, setDark] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
   const reduced = useReducedMotion();
+
+  useEffect(() => {
+    const isDark = document.documentElement.classList.contains("dark");
+    setDark(isDark);
+    setMounted(true);
+
+    if (!isSupabaseConfigured()) return;
+    api
+      .getSessionAndProfile()
+      .then(({ user: u }) => setUser(u))
+      .catch(() => setUser(null));
+
+    const unsubscribe = api.onAuthStateChange((u) => {
+      setUser(u);
+    });
+    return unsubscribe;
+  }, []);
+
+  function toggleTheme() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    try {
+      localStorage.setItem("theme", next ? "dark" : "light");
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await api.signOut();
+      setUser(null);
+      setMenu(false);
+      router.push("/");
+    } catch {
+      // ignore
+    }
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <a
         href="#main"
-        className="fixed left-4 top-4 z-[110] -translate-y-24 rounded-pill border-[3px] border-ink bg-yellow px-5 py-3 focus:translate-y-0"
+        className="fixed left-4 top-4 z-[110] -translate-y-24 rounded-pill border-[3px] border-ink bg-yellow px-5 py-3 text-accent-ink focus:translate-y-0"
       >
         Skip to content
       </a>
@@ -48,20 +95,46 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="hidden md:block">
-          <Button href="/login" variant="cream">
-            Log in
-          </Button>
+        <div className="hidden items-center gap-3 md:flex">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            title={dark ? "Switch to light mode" : "Switch to dark mode"}
+            className="inline-flex min-h-12 items-center gap-2 rounded-pill border-[3px] border-ink bg-cream px-4 py-2 text-xs font-extrabold uppercase tracking-wide shadow-press"
+          >
+            <span aria-hidden="true">{mounted && dark ? "☀" : "☾"}</span>
+            <span>{mounted && dark ? "Light" : "Dark"}</span>
+          </button>
+          {user ? (
+            <Button onClick={handleLogout} variant="cream">
+              Log out
+            </Button>
+          ) : (
+            <Button href="/login" variant="cream">
+              Log in
+            </Button>
+          )}
         </div>
-        <button
-          aria-label={menu ? "Close menu" : "Open menu"}
-          aria-expanded={menu}
-          aria-controls="mobile-nav"
-          onClick={() => setMenu(!menu)}
-          className="rounded-pill border-[3px] border-ink bg-yellow px-4 py-2 font-bold md:hidden"
-        >
-          {menu ? "Close ×" : "Menu ☰"}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            className="rounded-pill border-[3px] border-ink bg-cream px-3 py-2 text-sm font-bold"
+          >
+            {mounted && dark ? "☀" : "☾"}
+          </button>
+          <button
+            aria-label={menu ? "Close menu" : "Open menu"}
+            aria-expanded={menu}
+            aria-controls="mobile-nav"
+            onClick={() => setMenu(!menu)}
+            className="rounded-pill border-[3px] border-ink bg-yellow px-4 py-2 font-bold text-accent-ink"
+          >
+            {menu ? "Close ×" : "Menu ☰"}
+          </button>
+        </div>
       </header>
       {menu && (
         <nav
@@ -74,7 +147,6 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
             ["/explore", "Explore projects"],
             ["/create", "Start a project"],
             ["/dashboard", "Dashboard"],
-            ["/login", "Log in"],
           ].map(([url, title]) => (
             <Link
               key={url}
@@ -85,6 +157,23 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
               {title}
             </Link>
           ))}
+          {user ? (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="text-left font-bold underline"
+            >
+              Log out
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              onClick={() => setMenu(false)}
+              className="font-bold"
+            >
+              Log in
+            </Link>
+          )}
         </nav>
       )}
       <motion.main
@@ -132,7 +221,7 @@ function Footer() {
         <span>
           © {new Date().getFullYear()} Boldside. Made of possibilities.
         </span>
-        <span>Demo platform · No real payments processed</span>
+        <span>Supabase backed · Razorpay Test Mode</span>
       </div>
     </footer>
   );
