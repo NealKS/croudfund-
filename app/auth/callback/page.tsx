@@ -5,6 +5,41 @@ import { api } from "@/lib/api";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { Button, Card } from "@/components/ui";
 
+const exchangedCodes = new Map<string, Promise<void>>();
+
+async function exchangeCodeOnce(code: string): Promise<void> {
+  const existing = exchangedCodes.get(code);
+  if (existing) return existing;
+
+  const task = (async () => {
+    const supabase = getSupabaseClient();
+    // Wait for Supabase initialize() (including detectSessionInUrl) to finish first.
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session) return;
+
+    const { error: exchangeError } =
+      await supabase.auth.exchangeCodeForSession(code);
+    if (exchangeError) {
+      const {
+        data: { session: recoveredSession },
+      } = await supabase.auth.getSession();
+      if (!recoveredSession) {
+        throw new Error(exchangeError.message);
+      }
+    }
+  })();
+
+  exchangedCodes.set(code, task);
+  try {
+    await task;
+  } catch (err) {
+    exchangedCodes.delete(code);
+    throw err;
+  }
+}
+
 export default function AuthCallbackPage() {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -17,7 +52,6 @@ export default function AuthCallbackPage() {
         return;
       }
       try {
-        const supabase = getSupabaseClient();
         const params = new URLSearchParams(window.location.search);
         const oauthError =
           params.get("error_description") || params.get("error");
@@ -26,9 +60,7 @@ export default function AuthCallbackPage() {
         }
         const code = params.get("code");
         if (code) {
-          const { error: exchangeError } =
-            await supabase.auth.exchangeCodeForSession(code);
-          if (exchangeError) throw new Error(exchangeError.message);
+          await exchangeCodeOnce(code);
         }
         await api.getSessionAndProfile();
         if (!cancelled) {

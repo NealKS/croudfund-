@@ -105,20 +105,37 @@ export function slugifyTitle(title: string): string {
   return `${base || "campaign"}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
-async function extractFunctionError(error: unknown): Promise<string> {
-  if (error && typeof error === "object" && "context" in error) {
-    const ctx = (error as { context?: Response }).context;
-    if (ctx && typeof ctx.json === "function") {
-      try {
-        const body = (await ctx.json()) as { error?: string };
-        if (body?.error) return body.error;
-      } catch {
-        // ignore JSON parse errors
-      }
-    }
+async function postPaymentApi<T>(path: string, payload: unknown): Promise<T> {
+  const supabase = getSupabaseClient();
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession();
+  if (sessionError) throw new Error(sessionError.message);
+  if (!session?.access_token) {
+    throw new Error("Please log in to back this campaign.");
   }
-  if (error instanceof Error) return error.message;
-  return "Request failed.";
+
+  const response = await fetch(path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = (await response.json().catch(() => null)) as
+    | (T & { error?: string })
+    | null;
+
+  if (!response.ok || data?.error) {
+    throw new Error(data?.error || "Payment request failed.");
+  }
+  if (!data) {
+    throw new Error("Empty response from payment server.");
+  }
+  return data;
 }
 
 async function ensureProfile(user: User): Promise<Profile> {
@@ -703,26 +720,34 @@ export const api = {
     campaignId: string,
     amount: number,
   ): Promise<{ key_id: string; order_id: string; amount: number; currency: string }> {
-    const supabase = getSupabaseClient();
-    const { data, error } = await supabase.functions.invoke("create-order", {
-      body: { campaign_id: campaignId, amount },
-    });
-    if (error) {
-      throw new Error(await extractFunctionError(error));
+    const data = await postPaymentApi<{
+      key_id?: string;
+      order_id?: string;
+      amount?: number;
+      currency?: string;
+    }>("/api/create-order", { campaign_id: campaignId, amount });
+    const keyId = data.key_id || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
+    const orderId = data.order_id;
+    const orderAmount = Number(data.amount);
+    const currency = data.currency;
+    if (
+      !/^rzp_(test|live)_/.test(keyId) ||
+      typeof orderId !== "string" ||
+      !orderId.startsWith("order_") ||
+      !Number.isSafeInteger(orderAmount) ||
+      orderAmount !== Math.round(amount * 100) ||
+      currency !== "INR"
+    ) {
+      throw new Error(
+        "Invalid Razorpay order response. Check the create-order configuration.",
+      );
     }
-    if (data?.error) throw new Error(data.error);
-    const order = {
-      key_id: data?.key_id || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "",
-      order_id: data?.order_id,
-      amount: Number(data?.amount),
-      currency: data?.currency,
+    return {
+      key_id: keyId,
+      order_id: orderId,
+      amount: orderAmount,
+      currency,
     };
-    if (!/^rzp_(test|live)_/.test(order.key_id) || typeof order.order_id !== "string" ||
-        !order.order_id.startsWith("order_") || !Number.isSafeInteger(order.amount) ||
-        order.amount !== Math.round(amount * 100) || order.currency !== "INR") {
-      throw new Error("Invalid Razorpay order response. Check the create-order function configuration.");
-    }
-    return order;
   },
 
   async verifyPayment(payload: {
@@ -732,17 +757,13 @@ export const api = {
     razorpay_payment_id: string;
     razorpay_signature: string;
   }): Promise<{ verified: boolean; contribution: Contribution }> {
-    const supabase = getSupabaseClient();
-    const { data, error } = await supabase.functions.invoke("verify-payment", {
-      body: payload,
-    });
-    if (error) {
-      throw new Error(await extractFunctionError(error));
-    }
-    if (data?.error) throw new Error(data.error);
-    if (!data?.verified || !data?.contribution) {
+    const data = await postPaymentApi<{
+      verified?: boolean;
+      contribution?: Contribution;
+    }>("/api/verify-payment", payload);
+    if (!data.verified || !data.contribution) {
       throw new Error("Payment signature verification failed.");
     }
-    return data as { verified: boolean; contribution: Contribution };
+    return { verified: true, contribution: data.contribution };
   },
 };
