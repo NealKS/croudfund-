@@ -181,14 +181,6 @@ export function ProjectDetail({ slug }: { slug: string }) {
       return;
     }
 
-    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
-    if (!razorpayKeyId) {
-      setPaymentModalError(
-        "Razorpay key is not configured (NEXT_PUBLIC_RAZORPAY_KEY_ID).",
-      );
-      return;
-    }
-
     setPaying(true);
     try {
       const loaded = await loadRazorpayScript();
@@ -204,7 +196,7 @@ export function ProjectDetail({ slug }: { slug: string }) {
       setOpen(false);
 
       const rzp = new window.Razorpay({
-        key: razorpayKeyId,
+        key: order.key_id,
         amount: order.amount,
         currency: order.currency,
         name: "Boldside",
@@ -228,14 +220,17 @@ export function ProjectDetail({ slug }: { slug: string }) {
         },
         handler: async (response) => {
           try {
+            if (response.razorpay_order_id !== order.order_id) {
+              throw new Error("Payment order does not match this checkout.");
+            }
             await api.verifyPayment({
               campaign_id: p.id,
-              amount: numericAmount,
+              amount: order.amount / 100,
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
-            const refreshed = await api.getCampaignBySlug(slug);
+            const refreshed = await api.getCampaignBySlug(slug).catch(() => null);
             if (refreshed) setProject(refreshed);
             setPaymentStatus({
               type: "success",

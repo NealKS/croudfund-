@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import type { User } from "@supabase/supabase-js";
@@ -52,6 +52,8 @@ export function CreateProject() {
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [publishing, setPublishing] = useState(false);
+  const savedCampaignId = useRef<string | null>(null);
+  const submitting = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,13 +196,17 @@ export function CreateProject() {
       return;
     }
 
+    if (submitting.current) return;
+    submitting.current = true;
     setPublishing(true);
     try {
       let saved;
-      if (editId) {
-        saved = await api.updateCampaign(editId, user.id, form);
+      const campaignId = editId || savedCampaignId.current;
+      if (campaignId) {
+        saved = await api.updateCampaign(campaignId, user.id, form);
       } else {
         saved = await api.createCampaign(user.id, form);
+        savedCampaignId.current = saved.id;
       }
 
       if (pendingFiles.length > 0) {
@@ -212,6 +218,8 @@ export function CreateProject() {
     } catch (err) {
       setError((err as Error).message);
       setPublishing(false);
+    } finally {
+      submitting.current = false;
     }
   }
 

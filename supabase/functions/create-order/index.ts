@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
     }
 
     const amountPaise = Math.round(rawAmount * 100);
-    if (amountPaise < 100) {
+    if (!Number.isSafeInteger(amountPaise) || amountPaise < 100) {
       return json({ error: "Amount must be at least 100 paise (₹1)." }, 400);
     }
 
@@ -115,7 +115,11 @@ Deno.serve(async (req) => {
       );
     }
 
+    if (!razorpayData.id || razorpayData.amount !== amountPaise || razorpayData.currency !== "INR") {
+      return json({ error: "Razorpay returned an invalid order." }, 502);
+    }
     return json({
+      key_id: razorpayKeyId,
       order_id: razorpayData.id,
       amount: razorpayData.amount,
       currency: razorpayData.currency,

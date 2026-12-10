@@ -53,25 +53,31 @@ export function loadRazorpayScript(): Promise<boolean> {
   if (window.Razorpay) return Promise.resolve(true);
   if (scriptPromise) return scriptPromise;
 
-  scriptPromise = new Promise((resolve) => {
+  scriptPromise = new Promise<boolean>((resolve) => {
     const existing = document.querySelector<HTMLScriptElement>(
       'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
     );
-    if (existing) {
-      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)));
-      existing.addEventListener("error", () => resolve(false));
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => resolve(Boolean(window.Razorpay));
-    script.onerror = () => {
-      scriptPromise = null;
-      resolve(false);
+    const script = existing || document.createElement("script");
+    const finish = (loaded: boolean) => {
+      clearTimeout(timeout);
+      script.removeEventListener("load", onLoad);
+      script.removeEventListener("error", onError);
+      if (!loaded) script.remove();
+      resolve(loaded);
     };
-    document.body.appendChild(script);
+    const onLoad = () => finish(Boolean(window.Razorpay));
+    const onError = () => finish(false);
+    const timeout = setTimeout(onError, 15000);
+    script.addEventListener("load", onLoad, { once: true });
+    script.addEventListener("error", onError, { once: true });
+    if (!existing) {
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.async = true;
+      document.body.appendChild(script);
+    }
+  }).then((loaded) => {
+    if (!loaded) scriptPromise = null;
+    return loaded;
   });
 
   return scriptPromise;

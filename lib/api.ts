@@ -246,7 +246,8 @@ async function fetchStatsMap(
     string,
     { amount_raised: number; backers_count: number }
   >();
-  if (error || !data) return map;
+  if (error) throw new Error(error.message);
+  if (!data) return map;
 
   for (const row of data as RawStatsRow[]) {
     map.set(row.campaign_id, {
@@ -411,6 +412,15 @@ export const api = {
     if (validationError) throw new Error(validationError);
 
     const supabase = getSupabaseClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user || user.id !== userId) {
+      throw new Error("Please log in again before publishing your campaign.");
+    }
+    // Campaign ownership references profiles, including accounts predating its trigger.
+    await ensureProfile(user);
+    const { error: profileError } = await supabase.from("profiles")
+      .select("id").eq("id", user.id).single();
+    if (profileError) throw new Error(`Could not save creator profile: ${profileError.message}`);
     const endDateIso = new Date(`${form.end_date}T23:59:59Z`).toISOString();
     const reward: Reward = {
       id: "first",
@@ -437,9 +447,7 @@ export const api = {
         rewards: [reward],
         updates: [],
       })
-      .select(
-        "*, profiles(id, name, avatar_url), campaign_media(id, campaign_id, user_id, url, type, created_at)",
-      )
+      .select("*")
       .single();
 
     if (error) throw new Error(error.message);
@@ -694,7 +702,7 @@ export const api = {
   async createOrder(
     campaignId: string,
     amount: number,
-  ): Promise<{ order_id: string; amount: number; currency: string }> {
+  ): Promise<{ key_id: string; order_id: string; amount: number; currency: string }> {
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.functions.invoke("create-order", {
       body: { campaign_id: campaignId, amount },
@@ -702,10 +710,19 @@ export const api = {
     if (error) {
       throw new Error(await extractFunctionError(error));
     }
-    if (!data?.order_id) {
-      throw new Error("Could not create Razorpay order.");
+    if (data?.error) throw new Error(data.error);
+    const order = {
+      key_id: data?.key_id || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "",
+      order_id: data?.order_id,
+      amount: Number(data?.amount),
+      currency: data?.currency,
+    };
+    if (!/^rzp_(test|live)_/.test(order.key_id) || typeof order.order_id !== "string" ||
+        !order.order_id.startsWith("order_") || !Number.isSafeInteger(order.amount) ||
+        order.amount !== Math.round(amount * 100) || order.currency !== "INR") {
+      throw new Error("Invalid Razorpay order response. Check the create-order function configuration.");
     }
-    return data as { order_id: string; amount: number; currency: string };
+    return order;
   },
 
   async verifyPayment(payload: {
@@ -722,7 +739,8 @@ export const api = {
     if (error) {
       throw new Error(await extractFunctionError(error));
     }
-    if (!data?.verified) {
+    if (data?.error) throw new Error(data.error);
+    if (!data?.verified || !data?.contribution) {
       throw new Error("Payment signature verification failed.");
     }
     return data as { verified: boolean; contribution: Contribution };
