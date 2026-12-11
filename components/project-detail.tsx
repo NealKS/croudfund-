@@ -1,4 +1,5 @@
 "use client";
+import { BrandLoading } from "./brand";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
@@ -105,15 +106,7 @@ export function ProjectDetail({ slug }: { slug: string }) {
     null;
 
   if (loading) {
-    return (
-      <div className="shell section">
-        <div className="skeleton mb-6 h-12 w-2/3 rounded-frame border-[3px] border-ink" />
-        <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
-          <div className="skeleton aspect-[1.4] rounded-card border-[3px] border-ink" />
-          <div className="skeleton h-96 rounded-card border-[3px] border-ink" />
-        </div>
-      </div>
-    );
+    return <div className="shell section"><BrandLoading /></div>;
   }
 
   if (loadError) {

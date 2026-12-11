@@ -1,157 +1,15 @@
 "use client";
+import { BrandLoading } from "./brand";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { money, type Campaign } from "@/lib/types";
-import { Button, Card, Marquee, Pill, Reveal, Stat, Sticker } from "./ui";
+import { Button, Card, Marquee, Pill, Reveal, Stat } from "./ui";
+import { CreativeCanvas } from "./creative-canvas";
 import { ProjectCard } from "./project-card";
 import { headline, word } from "@/lib/motion";
-
-function Turntable() {
-  return (
-    <svg
-      viewBox="0 0 500 420"
-      role="img"
-      aria-label="Illustration of a portable recycled-plastic record player in mustard yellow"
-      className="w-full"
-    >
-      <path
-        d="M45 334Q242 292 460 344L417 375 73 377Z"
-        fill="var(--color-accent-ink)"
-        opacity=".18"
-      />
-      <g transform="rotate(-9 250 220)">
-        <rect
-          x="78"
-          y="62"
-          width="350"
-          height="233"
-          rx="24"
-          fill="var(--color-yellow)"
-          stroke="var(--color-accent-ink)"
-          strokeWidth="4"
-        />
-        <rect
-          x="96"
-          y="80"
-          width="313"
-          height="196"
-          rx="12"
-          fill="var(--color-orange)"
-          stroke="var(--color-accent-ink)"
-          strokeWidth="3"
-        />
-        <path
-          d="M110 100H393M110 110H393M110 120H393M110 130H393M110 140H393M110 150H393M110 160H393M110 170H393M110 180H393"
-          stroke="var(--color-accent-ink)"
-          strokeWidth="2"
-          opacity=".3"
-        />
-        <path
-          d="M65 221L413 212 446 335Q449 352 431 354L84 365Q66 365 63 346L45 246Q43 226 65 221Z"
-          fill="var(--color-yellow)"
-          stroke="var(--color-accent-ink)"
-          strokeWidth="4"
-        />
-        <ellipse
-          cx="230"
-          cy="280"
-          rx="130"
-          ry="58"
-          fill="var(--color-accent-ink)"
-        />
-        <ellipse
-          cx="230"
-          cy="278"
-          rx="111"
-          ry="47"
-          fill="none"
-          stroke="var(--color-muted)"
-          strokeWidth="2"
-        />
-        <ellipse
-          cx="230"
-          cy="278"
-          rx="94"
-          ry="39"
-          fill="none"
-          stroke="var(--color-muted)"
-          strokeWidth="2"
-        />
-        <ellipse
-          cx="230"
-          cy="278"
-          rx="76"
-          ry="31"
-          fill="none"
-          stroke="var(--color-muted)"
-          strokeWidth="2"
-        />
-        <ellipse
-          cx="230"
-          cy="278"
-          rx="43"
-          ry="19"
-          fill="var(--color-pink)"
-          stroke="var(--color-accent-ink)"
-          strokeWidth="2"
-        />
-        <ellipse
-          cx="230"
-          cy="278"
-          rx="5"
-          ry="3"
-          fill="var(--color-accent-ink)"
-        />
-        <path
-          d="M379 246L364 292 314 309"
-          fill="none"
-          stroke="var(--color-accent-ink)"
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-        <path
-          d="M379 243L364 289 314 306"
-          fill="none"
-          stroke="#f8f1e6"
-          strokeWidth="6"
-          strokeLinecap="round"
-        />
-        <circle
-          cx="379"
-          cy="244"
-          r="13"
-          fill="#f8f1e6"
-          stroke="var(--color-accent-ink)"
-          strokeWidth="3"
-        />
-        <rect
-          x="179"
-          y="353"
-          width="93"
-          height="23"
-          rx="7"
-          fill="var(--color-orange)"
-          stroke="var(--color-accent-ink)"
-          strokeWidth="3"
-        />
-        <rect
-          x="193"
-          y="360"
-          width="65"
-          height="13"
-          rx="5"
-          fill="#ede3d1"
-          stroke="var(--color-accent-ink)"
-          strokeWidth="3"
-        />
-        <circle cx="405" cy="324" r="9" fill="var(--color-accent-ink)" />
-      </g>
-    </svg>
-  );
-}
 
 export function Home() {
   const reduced = useReducedMotion();
@@ -188,17 +46,16 @@ export function Home() {
     };
   }, []);
 
-  const featured = campaigns[0];
   const totalRaised = campaigns.reduce((sum, c) => sum + c.amount_raised, 0);
   const totalBackers = campaigns.reduce((sum, c) => sum + c.backers_count, 0);
 
   return (
     <>
-      <section className="shell grid gap-12 pb-16 pt-12 lg:grid-cols-[1.12fr_1fr] lg:gap-7 lg:pb-20 lg:pt-16">
+      <section className="shell hero-panel grid items-center gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
         <div className="relative z-10">
           <div className="mb-7 flex items-center gap-3">
             <span className="h-2.5 w-2.5 rounded-pill bg-orange" />
-            <p className="eyebrow">Big things start with a little belief</p>
+            <p className="eyebrow">A home for your next big little thing</p>
           </div>
           <motion.h1
             variants={headline}
@@ -206,10 +63,10 @@ export function Home() {
             animate="visible"
             className="display hero-title"
           >
-            {["BACK BOLD", "IDEAS.", "NOT BORING."].map((line, i) => (
+            {["Little ideas.", "Big possibilities.", "Made together."].map((line, i) => (
               <span
                 key={line}
-                className={`block overflow-hidden pb-1 ${i === 2 ? "outline-word" : ""}`}
+                className={`block pb-1 ${i === 1 ? "marker-word" : ""}`}
               >
                 {line.split(" ").map((text, index) => (
                   <motion.span
@@ -225,17 +82,17 @@ export function Home() {
             ))}
           </motion.h1>
           <p className="mt-6 max-w-md text-lg leading-relaxed">
-            Meet the makers, dreamers, and doers.
+            Every great thing starts with a little “what if?”
             <br className="hidden sm:block" /> Back something you believe in. Or
-            put your own wild idea out into the world.
+            give your own idea a place to grow.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
-            <Button href="/explore">Find your next favorite</Button>
+            <Button href="/explore">Explore projects</Button>
             <Link
               href="/create"
               className="inline-flex items-center border-b-2 border-ink py-2 text-sm font-extrabold"
             >
-              Or start something
+              Start a project +
             </Link>
           </div>
           <div className="mt-9 flex items-center gap-3">
@@ -261,45 +118,7 @@ export function Home() {
             </p>
           </div>
         </div>
-        <div className="relative flex items-center pb-5 pt-12 lg:pt-5">
-          <Sticker className="absolute -right-1 -top-2 z-20 text-pink lg:-right-3 lg:-top-5" />
-          <div className="relative w-full -rotate-3 rounded-card border-[3px] border-ink bg-teal p-5 text-accent-ink shadow-hard">
-            <div className="flex justify-between">
-              <Pill tone="cream">The next big little thing</Pill>
-              <span className="text-3xl" aria-hidden="true">
-                ✦
-              </span>
-            </div>
-            <Turntable />
-            <div className="divider flex items-end justify-between gap-4 pt-4">
-              <div>
-                <p className="eyebrow mb-2">On our radar / 001</p>
-                <h2 className="display text-3xl md:text-4xl">
-                  {featured ? featured.title : "LAUNCH YOUR SPARK."}
-                </h2>
-              </div>
-              <Link
-                href={featured ? `/projects/${featured.slug}` : "/create"}
-                aria-label={
-                  featured ? `Discover ${featured.title}` : "Start a campaign"
-                }
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-pill border-[3px] border-accent-ink bg-yellow text-2xl text-accent-ink"
-              >
-                ✦
-              </Link>
-            </div>
-          </div>
-          <Pill
-            tone="yellow"
-            tilted
-            className="absolute -bottom-1 left-7 z-20 px-5 py-2 text-sm"
-          >
-            100% people-powered ♥
-          </Pill>
-          <span aria-hidden="true" className="absolute -left-6 top-24 text-6xl">
-            ✳
-          </span>
-        </div>
+        <CreativeCanvas />
       </section>
       <Marquee />
       <section className="shell section">
@@ -310,25 +129,18 @@ export function Home() {
                 A little different. A lot of heart.
               </p>
               <h2 className="display text-4xl md:text-5xl">
-                SMALL STARTS. BIG SPARKS.
+                Good things in the making.
               </h2>
             </div>
             <Link
               href="/explore"
               className="border-b-2 border-ink pb-1 text-sm font-extrabold"
             >
-              Explore all projects ✦
+              See all projects ↗
             </Link>
           </div>
           {loading ? (
-            <div className="grid gap-7 md:grid-cols-3">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="skeleton h-96 rounded-card border-[3px] border-ink"
-                />
-              ))}
-            </div>
+            <BrandLoading />
           ) : error ? (
             <Card className="p-8">
               <p role="alert" className="font-bold text-danger">
@@ -343,7 +155,7 @@ export function Home() {
             </div>
           ) : (
             <Card className="p-8 text-center">
-              <h3 className="display text-3xl">NO CAMPAIGNS YET.</h3>
+              <h3 className="display text-3xl">Your idea could be the first.</h3>
               <p className="my-4 text-sm text-muted">
                 Be the first creator to launch a live campaign on Boldside.
               </p>
@@ -352,14 +164,14 @@ export function Home() {
           )}
         </Reveal>
       </section>
-      <section className="border-y-[3px] border-ink bg-yellow text-accent-ink">
+      <section className="border-y-2 border-ink bg-cream">
         <div className="shell section">
           <Reveal>
             <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
               <h2 className="display text-4xl md:text-6xl">
-                GOOD THINGS.
+                One small step.
                 <br />
-                HAPPEN TOGETHER.
+                A whole lot of possibility.
               </h2>
               <p className="max-w-xs text-base">
                 No gatekeepers. No big corporations.
@@ -373,27 +185,27 @@ export function Home() {
                   number: "01",
                   title: "Find your spark.",
                   body: "Discover independent projects that make you stop, smile, and think “that should exist.”",
-                  tone: "bg-pink",
-                  icon: "✳",
+                  tone: "bg-cream",
+                  icon: "↗",
                 },
                 {
                   number: "02",
                   title: "Give it a push.",
                   body: "Back a creator in ₹, pick a reward, and help turn a what-if into something real.",
-                  tone: "bg-periwinkle",
+                  tone: "bg-cream",
                   icon: "☺",
                 },
                 {
                   number: "03",
                   title: "Be part of it.",
                   body: "Follow the journey. Meet the maker. Say “I helped make that happen.”",
-                  tone: "bg-teal",
-                  icon: "✦",
+                  tone: "bg-cream",
+                  icon: "+",
                 },
               ].map((s) => (
-                <Card key={s.number} className={`${s.tone} p-6 text-accent-ink`}>
+                <Card key={s.number} hover className={`${s.tone} p-6`}>
                   <div className="mb-8 flex items-start justify-between">
-                    <span className="font-display text-2xl">{s.number}</span>
+                    <span className="flex h-12 w-12 items-center justify-center rounded-frame border-2 border-ink bg-yellow font-display text-xl text-accent-ink">{s.number}</span>
                     <span aria-hidden="true" className="text-5xl">
                       {s.icon}
                     </span>
@@ -406,7 +218,7 @@ export function Home() {
           </Reveal>
         </div>
       </section>
-      <section className="shell grid gap-10 py-14 text-center sm:grid-cols-3">
+      <section className="shell my-12 grid gap-10 rounded-card border-2 border-ink bg-cream px-6 py-10 text-center shadow-hard sm:grid-cols-3">
         <div>
           <p className="display text-4xl md:text-5xl">{money(totalRaised)}</p>
           <p className="mt-3 text-sm font-semibold">
@@ -418,18 +230,18 @@ export function Home() {
       </section>
       <section className="shell pb-20">
         <Reveal>
-          <Card className="relative overflow-hidden bg-periwinkle px-6 py-12 text-center text-accent-ink md:p-14">
+          <Card className="relative overflow-hidden bg-teal px-6 py-12 text-center text-accent-ink md:p-14">
             <span
               aria-hidden="true"
               className="absolute left-5 top-4 text-5xl md:left-10 md:top-10"
             >
               ✳
             </span>
-            <Pill tone="cream">For the beautifully ambitious</Pill>
+            <Pill tone="cream">Your next chapter starts here</Pill>
             <h2 className="display mx-auto mb-5 mt-7 max-w-3xl text-4xl md:text-6xl">
-              THAT IDEA IN YOUR HEAD?
+              That idea in your head?
               <br />
-              LET’S GET IT OUT THERE.
+              Let’s make it happen.
             </h2>
             <p className="mb-7">
               You bring the spark. We’ll help you find your people.

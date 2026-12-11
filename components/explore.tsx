@@ -1,4 +1,5 @@
 "use client";
+import { BrandLoading } from "./brand";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -116,15 +117,8 @@ export function Explore() {
       </div>
 
       {loading ? (
-        <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div
-              key={i}
-              className="skeleton h-96 rounded-card border-[3px] border-ink"
-            />
-          ))}
-        </div>
-      ) : error ? (
+            <BrandLoading />
+          ) : error ? (
         <Card className="p-8 text-center">
           <p role="alert" className="mb-4 font-bold text-danger">
             {error}

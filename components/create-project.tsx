@@ -1,4 +1,5 @@
 "use client";
+import { BrandLoading } from "./brand";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
@@ -228,13 +229,7 @@ export function CreateProject() {
   const minDate = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
 
   if (authLoading || campaignLoading) {
-    return (
-      <div className="shell section">
-        <div className="mx-auto max-w-3xl">
-          <div className="skeleton h-96 rounded-card border-[3px] border-ink" />
-        </div>
-      </div>
-    );
+    return <div className="shell section"><BrandLoading /></div>;
   }
 
   if (loadError) {

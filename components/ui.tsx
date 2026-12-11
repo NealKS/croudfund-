@@ -14,7 +14,7 @@ import {
   buttonMotion,
   cardMotion,
   reveal,
-  rotateSticker,
+  canvasFloat,
   floatingPill,
   stepTransition,
 } from "@/lib/motion";
@@ -37,7 +37,7 @@ export function Button({
   disabled?: boolean;
 }) {
   const reduced = useReducedMotion();
-  const style = `inline-flex min-h-12 items-center justify-center gap-3 rounded-pill border-[3px] border-ink px-6 py-3 text-sm font-extrabold uppercase tracking-wide shadow-hard ${variant === "ink" ? "bg-ink text-cream" : variant === "cream" ? "bg-cream text-ink" : "bg-yellow text-accent-ink"} ${className}`;
+  const style = `inline-flex min-h-12 items-center justify-center gap-3 rounded-button border-2 border-ink px-5 py-3 text-sm font-semibold shadow-hard ${variant === "ink" ? "bg-ink text-cream" : variant === "cream" ? "bg-cream text-ink" : "bg-yellow text-accent-ink"} ${className}`;
   return (
     <motion.span
       className="pressable inline-flex"
@@ -46,7 +46,7 @@ export function Button({
       {href ? (
         <Link href={href} className={style}>
           {children}
-          <span aria-hidden="true">✦</span>
+          <span aria-hidden="true" className="text-lg leading-none">↗</span>
         </Link>
       ) : (
         <button
@@ -56,7 +56,7 @@ export function Button({
           className={style}
         >
           {children}
-          <span aria-hidden="true">✦</span>
+          <span aria-hidden="true" className="text-lg leading-none">↗</span>
         </button>
       )}
     </motion.span>
@@ -75,7 +75,11 @@ export function Card({
   return (
     <motion.div
       {...(hover && !reduced ? cardMotion : {})}
-      className={`rounded-card border-[3px] border-ink bg-cream shadow-hard ${className}`}
+      variants={hover && !reduced ? reveal : undefined}
+      initial={hover && !reduced ? "hidden" : false}
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.1 }}
+      className={`rounded-card border-2 border-ink bg-cream shadow-hard ${className}`}
     >
       {children}
     </motion.div>
@@ -111,56 +115,27 @@ export function Sticker({
   center?: string;
 }) {
   const reduced = useReducedMotion();
-  const id = useId().replaceAll(":", "");
   return (
     <motion.div
       className={`${className.includes("absolute") ? "" : "relative"} h-32 w-32 shrink-0 ${className}`}
-      {...(!reduced ? rotateSticker : {})}
+      {...(!reduced ? canvasFloat() : {})}
+      role="img"
       aria-label={text}
     >
-      <svg
-        viewBox="0 0 140 140"
-        className="h-full w-full overflow-visible"
-        aria-hidden="true"
-      >
-        <circle
-          cx="70"
-          cy="70"
-          r="66"
-          fill="currentColor"
-          stroke="var(--color-accent-ink)"
-          strokeWidth="3"
-        />
-        <defs>
-          <path
-            id={id}
-            d="M70,70 m-48,0 a48,48 0 1,1 96,0 a48,48 0 1,1 -96,0"
-          />
-        </defs>
-        <text
-          fill="var(--color-accent-ink)"
-          fontSize="10.5"
-          fontWeight="800"
-          letterSpacing="2.3"
-        >
-          <textPath href={`#${id}`} textLength="296">
-            {text} ✦{" "}
-          </textPath>
-        </text>
-        <text
-          x="70"
-          y="91"
-          textAnchor="middle"
-          fontSize="66"
-          fill="var(--color-accent-ink)"
-          fontFamily="var(--font-body)"
-        >
-          {center}
-        </text>
+      <svg viewBox="0 0 140 140" className="h-full w-full overflow-visible" aria-hidden="true">
+        <path d="M18 112L73 14L132 112Z" fill="var(--color-periwinkle)" />
+        <rect x="16" y="28" width="100" height="100" rx="2" fill="currentColor" stroke="var(--color-accent-ink)" strokeWidth="2" />
+        {[[16,28],[116,28],[16,128],[116,128]].map(([x,y]) => (
+          <rect key={`${x}-${y}`} x={x-4} y={y-4} width="8" height="8" fill="var(--color-cream)" stroke="var(--color-ink)" strokeWidth="2" />
+        ))}
+        <circle cx="66" cy="78" r="30" fill="var(--color-cream)" stroke="var(--color-accent-ink)" strokeWidth="2" />
+        <text x="66" y="94" textAnchor="middle" fontSize="46" fill="var(--color-accent-ink)" fontFamily="var(--font-body)">{center}</text>
+        <path d="M119 6V24M110 15H128" stroke="var(--color-ink)" strokeWidth="2" />
       </svg>
     </motion.div>
   );
 }
+
 export function Pill({
   children,
   tone = "yellow",
@@ -184,8 +159,8 @@ export function Pill({
   return (
     <motion.span
       {...(tilted && !reduced ? floatingPill : {})}
-      style={tilted ? { rotate: -8 } : undefined}
-      className={`inline-flex items-center gap-2 rounded-pill border-[2px] border-ink px-3 py-1 text-xs font-extrabold uppercase tracking-wide ${tones[tone] || tones.yellow} ${className}`}
+      style={tilted ? { rotate: -3 } : undefined}
+      className={`inline-flex items-center gap-2 rounded-pill border-[2px] border-ink px-3 py-1 text-xs font-semibold tracking-wide ${tones[tone] || tones.yellow} ${className}`}
     >
       {children}
     </motion.span>
@@ -231,7 +206,7 @@ export function ProgressBar({
       aria-valuenow={Math.round(capped)}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="h-4 overflow-hidden rounded-pill border-[2px] border-ink bg-paper"
+      className="h-3 overflow-hidden rounded-frame border-[2px] border-ink bg-paper"
     >
       <motion.div
         className="h-full border-r-2 border-ink bg-yellow"
@@ -245,15 +220,15 @@ export function ProgressBar({
 }
 export function Marquee() {
   const text =
-    "GOOD IDEAS DESERVE A SHOT.  ✦  PEOPLE POWERED.  ✦  MAKE SOMETHING MATTER.  ✦  ";
+    "Small ideas. Big possibilities.  +  Made by people. Backed by you.  +  A little belief goes a long way.  +  ";
   return (
     <div
-      className="overflow-hidden border-y-[3px] border-ink bg-orange py-5"
+      className="overflow-hidden border-y-2 border-ink bg-teal py-4 text-accent-ink"
       aria-label="Good ideas deserve a shot. People powered. Make something matter."
     >
       <div
         aria-hidden="true"
-        className="marquee-track flex w-max font-display text-xl tracking-tight md:text-2xl"
+        className="marquee-track flex w-max font-display font-medium text-xl tracking-tight md:text-2xl"
       >
         {[0, 1].map((i) => (
           <span key={i} className="whitespace-pre">
@@ -320,7 +295,7 @@ export function Stepper({
           className="flex flex-1 flex-col items-center gap-2 text-center"
         >
           <span
-            className={`flex h-10 w-10 items-center justify-center rounded-pill border-[3px] border-ink font-extrabold ${i <= current ? "bg-yellow text-accent-ink" : "bg-paper text-ink"}`}
+            className={`flex h-10 w-10 items-center justify-center rounded-frame border-2 border-ink font-semibold ${i <= current ? "bg-yellow text-accent-ink" : "bg-paper text-ink"}`}
           >
             {i < current ? "✓" : i + 1}
           </span>
@@ -372,7 +347,7 @@ export function Modal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-[calc(100%-36px)] max-w-lg rounded-card border-[3px] border-ink bg-cream p-7 text-ink shadow-hard backdrop:bg-overlay"
+      className="m-auto w-[calc(100%-36px)] max-w-lg rounded-card border-2 border-ink bg-cream p-7 text-ink shadow-hard backdrop:bg-overlay"
     >
       <div className="mb-6 flex items-start justify-between gap-4">
         <h2 id={titleId} className="display text-3xl">

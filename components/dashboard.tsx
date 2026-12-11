@@ -1,4 +1,5 @@
 "use client";
+import { BrandLoading } from "./brand";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
@@ -62,19 +63,7 @@ export function Dashboard() {
   }, [loadDashboard]);
 
   if (loading) {
-    return (
-      <div className="shell section">
-        <div className="mb-8 skeleton h-20 w-1/2 rounded-frame border-[3px] border-ink" />
-        <div className="grid gap-6 sm:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="skeleton h-32 rounded-card border-[3px] border-ink"
-            />
-          ))}
-        </div>
-      </div>
-    );
+    return <div className="shell section"><BrandLoading /></div>;
   }
 
   if (error) {

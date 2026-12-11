@@ -36,7 +36,7 @@ export function ProjectCard({ project }: { project: Campaign }) {
               <span className="text-4xl" aria-hidden="true">
                 ✳
               </span>
-              <p className="mt-2 font-display text-lg uppercase">
+              <p className="mt-2 font-display text-lg font-semibold">
                 {p.category}
               </p>
             </div>
@@ -47,18 +47,18 @@ export function ProjectCard({ project }: { project: Campaign }) {
             </Pill>
           </div>
         </div>
-        <div className="flex flex-1 flex-col px-3 pb-3 pt-6">
+        <div className="flex flex-1 flex-col px-3 pb-3 pt-5">
           <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-muted">
             <span>By {p.creator_name}</span>
             <span>Created {formatShortDate(p.created_at)}</span>
           </div>
-          <h3 className="font-display text-xl leading-tight tracking-tight">
+          <h3 className="font-display text-xl font-semibold leading-tight tracking-tight">
             {p.title}
           </h3>
           <p className="mb-5 mt-3 line-clamp-2 text-sm leading-relaxed">
             {p.description}
           </p>
-          <div className="mt-auto">
+          <div className="mt-auto border-t border-ink pt-4">
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <span className="font-extrabold">{money(p.amount_raised)}</span>
               <span className="text-xs text-muted">of {money(p.goal)}</span>
