@@ -21,8 +21,13 @@ export function getSupabaseClient(): SupabaseClient {
     );
   }
   if (!client) {
-    client = createClient(supabaseUrl, supabaseAnonKey, {
+    // Keep browser traffic on our domain when regional DNS blocks Supabase.
+    const clientUrl = typeof window === "undefined"
+      ? supabaseUrl
+      : `${window.location.origin}/supabase`;
+    client = createClient(clientUrl, supabaseAnonKey, {
       auth: {
+        storageKey: `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
