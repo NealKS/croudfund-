@@ -70,15 +70,6 @@ export const menuMotion = {
   transition: { duration: 0.2 },
 };
 
-export const brandDraw = (delay: number) => ({
-  initial: { pathLength: 0, opacity: 0 },
-  animate: { pathLength: [0, 1, 1], opacity: [0, 1, 1] },
-  transition: { duration: 1.3, delay, times: [0, 0.7, 1], repeat: Infinity, repeatDelay: 0.7, ease: "easeInOut" as const },
-});
-export const brandOrbit = {
-  animate: { x: [0, -8, 0], y: [0, 8, 0], scale: [0.5, 1, 0.5] },
-  transition: { duration: 1.5, repeat: Infinity, ease: "easeInOut" as const },
-};
 export const introExit = {
   exit: { opacity: 0, y: -12 },
   transition: { duration: 0.2 },

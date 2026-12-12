@@ -78,7 +78,7 @@ export function Auth({ signup = false }: { signup?: boolean }) {
             className="mb-8 text-pink"
             text="YOU BELONG HERE. BRING YOUR BIG IDEAS."
           />
-          <p className="eyebrow mb-4">A little belief. A lot of possibility.</p>
+          <p className="eyebrow mb-4">Little ideas. Big possibility.</p>
           <h1 className="display text-5xl md:text-6xl">
             {signup ? "FIND YOUR PEOPLE." : "WELCOME BACK, BELIEVER."}
           </h1>

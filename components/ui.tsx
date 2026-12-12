@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LogoMark } from "./brand";
 import { motion, useInView, useReducedMotion, animate } from "framer-motion";
 import {
   useEffect,
@@ -129,9 +130,10 @@ export function Sticker({
           <rect key={`${x}-${y}`} x={x-4} y={y-4} width="8" height="8" fill="var(--color-cream)" stroke="var(--color-ink)" strokeWidth="2" />
         ))}
         <circle cx="66" cy="78" r="30" fill="var(--color-cream)" stroke="var(--color-accent-ink)" strokeWidth="2" />
-        <text x="66" y="94" textAnchor="middle" fontSize="46" fill="var(--color-accent-ink)" fontFamily="var(--font-body)">{center}</text>
+        {center !== "✦" && <text x="66" y="94" textAnchor="middle" fontSize="46" fill="var(--color-accent-ink)" fontFamily="var(--font-body)">{center}</text>}
         <path d="M119 6V24M110 15H128" stroke="var(--color-ink)" strokeWidth="2" />
       </svg>
+      {center === "✦" && <span className="absolute left-9 top-11"><LogoMark className="h-12 w-12" /></span>}
     </motion.div>
   );
 }
@@ -220,11 +222,11 @@ export function ProgressBar({
 }
 export function Marquee() {
   const text =
-    "Small ideas. Big possibilities.  +  Made by people. Backed by you.  +  A little belief goes a long way.  +  ";
+    "Little ideas. Big possibility.  +  ";
   return (
     <div
       className="overflow-hidden border-y-2 border-ink bg-teal py-4 text-accent-ink"
-      aria-label="Good ideas deserve a shot. People powered. Make something matter."
+      aria-label="Little ideas. Big possibility."
     >
       <div
         aria-hidden="true"

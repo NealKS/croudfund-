@@ -3,9 +3,9 @@ import "./globals.css";
 import { SiteShell } from "@/components/shell";
 
 export const metadata: Metadata = {
-  title: { default: "Boldside — Back bold ideas.", template: "%s | Boldside" },
+  title: { default: "Boldside — Little ideas. Big possibility.", template: "%s | Boldside" },
   description:
-    "A little belief goes a long way. Discover independent projects, back creative people, and bring your own bold idea to life.",
+    "Little ideas. Big possibility. Discover independent projects, back creative people, and bring your own bold idea to life.",
 };
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem('theme');var d=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;

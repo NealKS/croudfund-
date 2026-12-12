@@ -1,4 +1,5 @@
 "use client";
+import { LogoMark } from "./brand";
 import { BrandLoading } from "./brand";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -393,7 +394,7 @@ export function ProjectDetail({ slug }: { slug: string }) {
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center bg-teal p-8 text-center text-accent-ink">
                   <span className="text-5xl" aria-hidden="true">
-                    ✳
+                    <LogoMark className="mx-auto h-12 w-12" />
                   </span>
                   <p className="mt-3 font-display text-2xl">{p.title}</p>
                 </div>
@@ -438,7 +439,7 @@ export function ProjectDetail({ slug }: { slug: string }) {
           </div>
 
           <Card className="p-7">
-            <p className="eyebrow">A little belief goes a long way</p>
+            <p className="eyebrow">Little ideas. Big possibility.</p>
             <p className="display mb-2 mt-5 text-5xl">
               {money(p.amount_raised)}
             </p>
@@ -692,7 +693,7 @@ export function ProjectDetail({ slug }: { slug: string }) {
                   key={r.id}
                   className={`p-6 ${i === 1 ? "bg-pink text-accent-ink" : ""}`}
                 >
-                  {i === 1 && <Pill tone="yellow">Crowd favorite ✦</Pill>}
+                  {i === 1 && <Pill tone="yellow">Crowd favorite <LogoMark className="inline-block h-5 w-5 align-middle" /></Pill>}
                   <p className="display my-4 text-3xl">
                     {money(r.amount)}
                     <span className="font-body text-sm tracking-normal">

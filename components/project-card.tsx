@@ -1,4 +1,5 @@
 "use client";
+import { LogoMark } from "./brand";
 import Link from "next/link";
 import { Card, Pill, ProgressBar } from "./ui";
 import {
@@ -34,7 +35,7 @@ export function ProjectCard({ project }: { project: Campaign }) {
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center bg-teal p-6 text-center text-accent-ink">
               <span className="text-4xl" aria-hidden="true">
-                ✳
+                <LogoMark className="mx-auto h-12 w-12" />
               </span>
               <p className="mt-2 font-display text-lg font-semibold">
                 {p.category}
@@ -43,7 +44,7 @@ export function ProjectCard({ project }: { project: Campaign }) {
           )}
           <div className="absolute bottom-4 left-4">
             <Pill tone={p.tone} tilted>
-              {p.category} ✦
+              {p.category} <LogoMark className="inline-block h-5 w-5 align-middle" />
             </Pill>
           </div>
         </div>

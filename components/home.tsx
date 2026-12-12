@@ -1,4 +1,5 @@
 "use client";
+import { LogoMark } from "./brand";
 import { BrandLoading } from "./brand";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -63,7 +64,7 @@ export function Home() {
             animate="visible"
             className="display hero-title"
           >
-            {["Little ideas.", "Big possibilities.", "Made together."].map((line, i) => (
+            {["Little ideas.", "Big possibility."].map((line, i) => (
               <span
                 key={line}
                 className={`block pb-1 ${i === 1 ? "marker-word" : ""}`}
@@ -121,6 +122,26 @@ export function Home() {
         <CreativeCanvas />
       </section>
       <Marquee />
+      <aside className="shell mt-12" aria-label="Follow Boldside on Instagram">
+        <Reveal>
+          <Card className="relative overflow-hidden bg-periwinkle p-6 text-accent-ink md:p-8">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <span className="flex h-20 w-20 shrink-0 -rotate-6 items-center justify-center rounded-card border-2 border-accent-ink bg-cream shadow-hard"><LogoMark className="h-16 w-16" /></span>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide">The ideas don’t stop here</p>
+                  <h2 className="mt-1 font-display text-3xl font-semibold tracking-tight">Meet us behind the scenes.</h2>
+                  <p className="mt-2 text-sm">Maker stories, fresh ideas, and the little wins along the way.</p>
+                </div>
+              </div>
+              <a href="https://www.instagram.com/boldside.in/" target="_blank" rel="noopener noreferrer" className="builder-link flex shrink-0 items-center justify-between gap-6 rounded-button border-2 border-accent-ink bg-yellow px-6 py-4 shadow-hard" aria-label="Follow @boldside.in on Instagram">
+                <span><span className="block text-xs font-medium">Follow us on Instagram</span><strong className="text-2xl">@boldside.in</strong></span>
+                <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
+              </a>
+            </div>
+          </Card>
+        </Reveal>
+      </aside>
       <section className="shell section">
         <Reveal>
           <div className="mb-9 flex flex-wrap items-end justify-between gap-5">
@@ -235,7 +256,7 @@ export function Home() {
               aria-hidden="true"
               className="absolute left-5 top-4 text-5xl md:left-10 md:top-10"
             >
-              ✳
+              <LogoMark className="mx-auto h-12 w-12" />
             </span>
             <Pill tone="cream">Your next chapter starts here</Pill>
             <h2 className="display mx-auto mb-5 mt-7 max-w-3xl text-4xl md:text-6xl">
@@ -256,7 +277,7 @@ export function Home() {
               aria-hidden="true"
               className="absolute bottom-5 right-5 text-5xl md:right-10"
             >
-              ✦
+              <LogoMark className="inline-block h-5 w-5 align-middle" />
             </span>
           </Card>
         </Reveal>

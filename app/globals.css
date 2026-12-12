@@ -310,7 +310,7 @@ dialog[open] { animation: dialog-enter .2s ease-out; }
 }
 
 /* The intro clears itself even if JavaScript is unavailable. */
-.brand-intro { animation: intro-fallback 2.4s forwards; }
+.brand-intro { animation: intro-fallback 4.5s forwards; }
 @keyframes intro-fallback {
   0%, 88% { opacity: 1; visibility: visible; }
   100% { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -321,4 +321,16 @@ dialog[open] { animation: dialog-enter .2s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .brand-intro { display: none; }
   .builder-link:hover, .builder-link:active { transform: none; }
+}
+
+/* Keep animated media static when reduced motion is requested, including before hydration. */
+.brand-image-fallback { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .brand-image-animated { display: none; }
+  .brand-image-fallback { display: block; }
+}
+
+.brand-gradient-overlay {
+  -webkit-mask-image: linear-gradient(135deg, transparent, var(--color-ink));
+  mask-image: linear-gradient(135deg, transparent, var(--color-ink));
 }

@@ -200,9 +200,8 @@ function Footer() {
             <BrandLogo />
           </Link>
           <p className="mt-3 max-w-xs text-sm">
-            A little belief goes a long way.
-            <br />
-            Independent ideas. Collective possibility.
+            Little ideas. Big possibility.
+
           </p>
         </div>
         <div className="flex flex-wrap gap-12 text-sm">
@@ -218,12 +217,12 @@ function Footer() {
           </div>
         </div>
         <p className="max-w-52 text-sm text-muted">
-          Built for the ideas that won’t leave you alone. ✦
+          Little ideas. Big possibility.
         </p>
       </div>
       <div className="shell flex flex-wrap justify-between gap-3 border-t-2 border-ink py-5 text-xs font-semibold">
         <span>
-          © {new Date().getFullYear()} Boldside. Made of possibilities.
+          © {new Date().getFullYear()} Boldside. Little ideas. Big possibility.
         </span>
         <span>Supabase backed · Razorpay Test Mode</span>
       </div>
